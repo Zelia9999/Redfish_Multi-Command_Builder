@@ -76,6 +76,23 @@
       font-size: var(--cmd-font-size) !important;
     }
 
+    /* 外觀與大小：標題列下方的下拉選單（內容在選單內捲動） */
+    .appearance-menu {
+      display: none;
+      position: fixed;
+      z-index: 35;
+      top: 64px;
+      right: 16px;
+      width: min(1000px, calc(100vw - 24px));
+      max-height: calc(100vh - 80px);
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .appearance-menu.is-open { display: flex; }
+    .appearance-menu > #appearanceBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    @media (max-width: 640px) {
+      .appearance-menu { left: 12px; right: 12px; width: auto; }
+    }
     /* 自訂節點列 */
     .ps-custom-row { grid-column: 1 / -1; }
     .ps-name-input { flex: 0 0 40%; max-width: 15rem; min-width: 0; }
@@ -511,14 +528,6 @@
     body.style-notion.theme-warm .header-author-pill #author-name {
       color: #1f2328 !important;
     }
-    body.style-notion.theme-light .header-author-pill #author-date,
-    body.style-notion.theme-warm .header-author-pill #author-date {
-      color: #4b5563 !important;
-    }
-    body.style-notion.theme-light .header-author-divider,
-    body.style-notion.theme-warm .header-author-divider {
-      background-color: #d0d0c8 !important;
-    }
     body.style-notion.theme-light .header-ctrl-btn,
     body.style-notion.theme-warm .header-ctrl-btn {
       background-color: #f3f3ef !important;
@@ -756,77 +765,6 @@
       display: none;
     }
 
-    /* ================================================================
-       Fliqlo 翻頁時鐘時間顯示 (預設 12 小時制 AM/PM 翻頁卡片)
-       ================================================================ */
-    .fliqlo-clock {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      vertical-align: middle;
-    }
-    .fliqlo-tile {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 32px;
-      height: 24px;
-      padding: 0 5px;
-      border-radius: 5px !important;
-      background: linear-gradient(180deg, #252529 0%, #19191c 49%, #111113 51%, #1b1b1f 100%);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-      color: #f4f4f5;
-      font-family: 'Inter', system-ui, sans-serif;
-      font-weight: 700;
-      font-size: 13px;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
-      overflow: hidden;
-      user-select: none;
-    }
-    .fliqlo-tile-hour {
-      min-width: 38px;
-      padding-left: 15px;
-      padding-right: 5px;
-    }
-    .fliqlo-tile::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 50%;
-      height: 1px;
-      background: rgba(0, 0, 0, 0.85);
-      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
-      pointer-events: none;
-      z-index: 2;
-    }
-    .fliqlo-ampm {
-      position: absolute;
-      left: 3px;
-      bottom: 2px;
-      font-size: 6.5px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      color: #d4d4d8;
-      line-height: 1;
-      text-transform: uppercase;
-      z-index: 1;
-    }
-    .fliqlo-digit {
-      position: relative;
-      z-index: 1;
-    }
-    @keyframes fliqloTileFlip {
-      0% { transform: perspective(120px) rotateX(-35deg); opacity: 0.75; }
-      100% { transform: perspective(120px) rotateX(0deg); opacity: 1; }
-    }
-    .fliqlo-flip {
-      animation: fliqloTileFlip 0.35s ease-out;
-    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col transition-colors duration-200 style-notion theme-light">
@@ -1128,25 +1066,10 @@
 
         <div class="header-author-pill flex flex-wrap items-center gap-2 bg-slate-800/90 border border-slate-700/80 px-3 py-1 rounded-xl text-xs sm:text-sm transition-colors">
           <span class="text-slate-400 font-medium">by</span>
-          <div class="flex items-center gap-2">
-            <span class="inline-flex items-center">
-              <i class="fa-regular fa-user text-slate-400 text-xs mr-1.5"></i>
-              <span id="author-name" class="text-indigo-300 font-semibold font-mono">celia lee</span>
-            </span>
-            <span class="header-author-divider h-4 w-px bg-slate-600/80 shrink-0" aria-hidden="true"></span>
-            <div class="inline-flex items-center gap-2" title="最後儲存時間 (Fliqlo 翻頁時鐘樣式)">
-              <span id="author-date" class="text-slate-300 font-semibold font-mono text-xs">2026/12/01</span>
-              <span id="author-fliqlo" class="fliqlo-clock" aria-label="Fliqlo time display">
-                <span class="fliqlo-tile fliqlo-tile-hour">
-                  <span id="fliqlo-ampm" class="fliqlo-ampm">PM</span>
-                  <span id="fliqlo-hour" class="fliqlo-digit">4</span>
-                </span>
-                <span class="fliqlo-tile">
-                  <span id="fliqlo-min" class="fliqlo-digit">15</span>
-                </span>
-              </span>
-            </div>
-          </div>
+          <span class="inline-flex items-center">
+            <i class="fa-regular fa-user text-slate-400 text-xs mr-1.5"></i>
+            <span id="author-name" class="text-indigo-300 font-semibold font-mono">celia lee</span>
+          </span>
         </div>
       </div>
 
@@ -1169,7 +1092,7 @@
         </div>
 
         <!-- 展開 / 收合外觀與大小設定面板 -->
-        <button id="appearanceToggleBtn" type="button" onclick="toggleAppearancePanel()" class="header-ctrl-btn bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="展開或收合「外觀、主題顏色、字體與版面大小」設定面板">
+        <button id="appearanceToggleBtn" type="button" onclick="toggleAppearancePanel()" class="header-ctrl-btn bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="外觀、主題顏色、字體與版面大小" aria-haspopup="dialog">
           <i class="fa-solid fa-sliders text-indigo-400"></i>
           <span>外觀與大小</span>
           <i id="appearanceHeaderChevron" class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200"></i>
@@ -1189,18 +1112,15 @@
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main id="mainContainer" class="max-w-full w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex-1 space-y-5 transition-all duration-200">
-
-    <!-- 可收合：外觀、顏色、淺色/深色、字體與版面大小調整面板 -->
-    <section id="appearanceSection" class="surface-card bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden transition-all duration-200">
-      <!-- 面板標題列 (點擊可隨時收合/展開) -->
-      <div class="surface-sub px-5 py-3 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none" onclick="toggleAppearancePanel()">
+    <!-- 標題列「外觀與大小」下拉選單：外觀、顏色、淺色/深色、字體與版面大小 -->
+    <section id="appearanceSection" class="appearance-menu surface-card bg-white rounded-2xl shadow-2xl border border-slate-200/90" role="dialog" aria-label="外觀與大小設定">
+      <!-- 選單標題列 -->
+      <div class="surface-sub px-5 py-3 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 select-none">
         <div class="flex flex-wrap items-center gap-2.5">
           <span class="w-2 h-5 accent-bar bg-indigo-600 rounded-full"></span>
           <h2 class="text-sm sm:text-base font-bold theme-heading text-slate-800 flex items-center gap-2">
             <i class="fa-solid fa-palette accent-text text-indigo-600"></i>
-            <span>外觀、色彩與顯示大小設定 (Appearance &amp; Sizing)</span>
+            <span>外觀與大小設定</span>
           </h2>
           <span id="appearanceSummaryBadge" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full accent-badge bg-indigo-50 text-indigo-700 border border-indigo-200">
             Notion 極簡 · 淺色 · 95% · 14px · 7:5
@@ -1212,14 +1132,14 @@
             <i class="fa-solid fa-arrow-rotate-left text-[11px]"></i>
             <span>恢復預設外觀</span>
           </button>
-          <button type="button" onclick="toggleAppearancePanel()" class="w-7 h-7 rounded-lg bg-slate-200/70 hover:bg-slate-300/80 flex items-center justify-center text-slate-600 transition" title="收合/展開外觀設定">
-            <i id="appearanceCardChevron" class="fa-solid fa-chevron-up text-xs transition-transform duration-200"></i>
+          <button type="button" onclick="setAppearanceMenu(false)" class="w-7 h-7 rounded-lg bg-slate-200/70 hover:bg-slate-300/80 flex items-center justify-center text-slate-600 transition" title="關閉 (Esc)">
+            <i class="fa-solid fa-xmark text-xs"></i>
           </button>
         </div>
       </div>
 
-      <!-- 外觀與尺寸設定內容本體 (可收合) -->
-      <div id="appearanceBody" class="p-4 sm:p-5 space-y-4 hidden">
+      <!-- 外觀與尺寸設定內容本體（內容多時在選單內捲動） -->
+      <div id="appearanceBody" class="p-4 sm:p-5 space-y-4">
 
         <!-- 0. 精選三種熱門顯示樣式 (Curated Display Styles) -->
         <div class="surface-sub bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-2.5">
@@ -1402,6 +1322,10 @@
         </div>
       </div>
     </section>
+
+  <!-- Main Content -->
+  <main id="mainContainer" class="max-w-full w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex-1 space-y-5 transition-all duration-200">
+
 
     <!-- 左右雙欄主區域 -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1879,7 +1803,7 @@
             </div>
 
             <div class="note-panel-footer px-4 py-2.5 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-              <span id="metaFooterInfo" class="font-mono">by celia lee | 2026/12/01 pm4:15</span>
+              <span id="metaFooterInfo" class="font-mono">by celia lee</span>
               <span class="text-slate-500 flex items-center gap-1">
                 <i class="fa-solid fa-bolt text-amber-400"></i> Auto-saved
               </span>
@@ -1993,7 +1917,7 @@
       "user": "root",
       "pass": "",
       "note": "",
-      "authorText": "by celia lee | 2026/12/06 am9:30",
+      "authorText": "by celia lee",
       "appearance": {
             "uiStyle": "notion",
             "themeMode": "light",
@@ -2513,80 +2437,22 @@
     }
 
     function formatAuthorTimestamp() {
-      const now = new Date();
-      const yyyy = now.getFullYear();
-      const mm = String(now.getMonth() + 1).padStart(2, '0');
-      const dd = String(now.getDate()).padStart(2, '0');
-      let hours = now.getHours();
-      const minutes = String(now.getMinutes()).padStart(2, '0');
-      const ampm = hours >= 12 ? 'pm' : 'am';
-      hours = hours % 12;
-      hours = hours ? hours : 12;
-      return 'by celia lee | ' + yyyy + '/' + mm + '/' + dd + ' ' + ampm + hours + ':' + minutes;
+      return 'by celia lee';
     }
 
+    // 舊資料可能寫成「by celia lee | 2026/12/07 pm1:03」，只取名稱，時間不再顯示
     function parseAuthorDisplayParts(text) {
-      const clean = String(text || 'by celia lee | 2026/12/01 pm4:15').replace(/^by\s+/i, '').trim();
-      let name = 'celia lee';
-      let dateStr = '';
-      let ampm = 'PM';
-      let hourStr = '12';
-      let minStr = '00';
-
-      const dateMatch = clean.match(/(\d{4}\/\d{1,2}\/\d{1,2})/);
-      const timeMatch = clean.match(/\b(am|pm)?\s*(\d{1,2}):(\d{2})\b/i);
-
-      if (dateMatch) {
-        dateStr = dateMatch[1];
-        const beforeDate = clean.slice(0, dateMatch.index).replace(/\|/g, '').trim();
-        if (beforeDate) name = beforeDate;
-      } else if (clean.includes('|')) {
-        const parts = clean.split('|');
-        name = parts[0].trim() || name;
-      } else {
-        name = clean || name;
-      }
-
-      if (timeMatch) {
-        let hr = parseInt(timeMatch[2], 10);
-        minStr = String(timeMatch[3]).padStart(2, '0');
-        if (timeMatch[1]) {
-          ampm = timeMatch[1].toUpperCase();
-          hr = hr % 12;
-          hourStr = String(hr === 0 ? 12 : hr);
-        } else {
-          ampm = hr >= 12 ? 'PM' : 'AM';
-          hr = hr % 12;
-          hourStr = String(hr === 0 ? 12 : hr);
-        }
-      }
-
-      const rawTime = timeMatch ? (ampm.toLowerCase() + hourStr + ':' + minStr) : '';
-      const formattedFooter = 'by ' + name + (dateStr || rawTime ? (' | ' + [dateStr, rawTime].filter(Boolean).join(' ')) : '');
-      return { name, dateStr, ampm, hourStr, minStr, formattedFooter };
+      let name = String(text || 'celia lee').replace(/^by\s+/i, '').split('|')[0].replace(/\d{4}\/\d{1,2}\/\d{1,2}.*$/, '').trim();
+      if (!name) name = 'celia lee';
+      return { name: name, formattedFooter: 'by ' + name };
     }
 
     function updateAuthorDisplay(text) {
       const parsed = parseAuthorDisplayParts(text);
       const nameEl = document.getElementById('author-name');
-      const dateEl = document.getElementById('author-date');
-      const ampmEl = document.getElementById('fliqlo-ampm');
-      const hourEl = document.getElementById('fliqlo-hour');
-      const minEl = document.getElementById('fliqlo-min');
       const footerEl = document.getElementById('metaFooterInfo');
-
       if (nameEl) nameEl.textContent = parsed.name;
-      if (dateEl) dateEl.textContent = parsed.dateStr;
-      if (ampmEl) ampmEl.textContent = parsed.ampm;
-      if (hourEl) hourEl.textContent = parsed.hourStr;
-      if (minEl) minEl.textContent = parsed.minStr;
       if (footerEl) footerEl.textContent = parsed.formattedFooter;
-
-      document.querySelectorAll('#author-fliqlo .fliqlo-tile').forEach(tile => {
-        tile.classList.remove('fliqlo-flip');
-        void tile.offsetWidth;
-        tile.classList.add('fliqlo-flip');
-      });
     }
 
     function sanitizeSavedCommands(list) {
@@ -2825,22 +2691,7 @@
         }
       });
 
-      // 7. 收合面板狀態與摘要徽章
-      const appBody = document.getElementById('appearanceBody');
-      const cardChevron = document.getElementById('appearanceCardChevron');
-      const headerChevron = document.getElementById('appearanceHeaderChevron');
-      if (appBody) {
-        if (appearance.panelOpen) {
-          appBody.classList.remove('hidden');
-          if (cardChevron) cardChevron.style.transform = 'rotate(0deg)';
-          if (headerChevron) headerChevron.style.transform = 'rotate(180deg)';
-        } else {
-          appBody.classList.add('hidden');
-          if (cardChevron) cardChevron.style.transform = 'rotate(180deg)';
-          if (headerChevron) headerChevron.style.transform = 'rotate(0deg)';
-        }
-      }
-
+      // 7. 摘要徽章
       const summaryBadge = document.getElementById('appearanceSummaryBadge');
       if (summaryBadge) {
         const styleName = (CURATED_STYLES[activeStyle] && CURATED_STYLES[activeStyle].name) || 'Linear 質感';
@@ -2861,11 +2712,46 @@
       showToast(preset.toast);
     }
 
-    function toggleAppearancePanel() {
-      appearance.panelOpen = !appearance.panelOpen;
-      saveAppearanceLocal();
-      applyAppearance();
+    let appearanceMenuOpen = false;
+
+    function positionAppearanceMenu() {
+      const menu = document.getElementById('appearanceSection');
+      const header = document.querySelector('.app-header');
+      if (!menu || !header) return;
+      const top = Math.round(header.getBoundingClientRect().bottom) + 8;
+      menu.style.top = top + 'px';
+      menu.style.maxHeight = Math.max(240, window.innerHeight - top - 12) + 'px';
     }
+
+    function setAppearanceMenu(open) {
+      appearanceMenuOpen = Boolean(open);
+      const menu = document.getElementById('appearanceSection');
+      const btn = document.getElementById('appearanceToggleBtn');
+      const chevron = document.getElementById('appearanceHeaderChevron');
+      if (menu) {
+        menu.classList.toggle('is-open', appearanceMenuOpen);
+        if (appearanceMenuOpen) {
+          closeAllFieldHistoryDropdowns();
+          positionAppearanceMenu();
+        }
+      }
+      if (btn) btn.setAttribute('aria-expanded', appearanceMenuOpen ? 'true' : 'false');
+      if (chevron) chevron.style.transform = appearanceMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    function toggleAppearancePanel() {
+      setAppearanceMenu(!appearanceMenuOpen);
+    }
+
+    // 點選單以外的地方就收起來（上方 Linear / Notion / Terminal 切換不會收起）
+    document.addEventListener('click', (e) => {
+      if (!appearanceMenuOpen) return;
+      const path = e.composedPath ? e.composedPath() : [];
+      const inside = ['appearanceSection', 'appearanceToggleBtn'].some(id => path.includes(document.getElementById(id)));
+      const quickStyle = path.some(el => el && el.classList && el.classList.contains('style-switcher-shell'));
+      if (!inside && !quickStyle) setAppearanceMenu(false);
+    });
+    window.addEventListener('resize', () => { if (appearanceMenuOpen) positionAppearanceMenu(); });
 
     function setThemeMode(mode) {
       appearance.themeMode = mode;
@@ -2921,8 +2807,7 @@
     }
 
     function resetAppearanceDefaults() {
-      const keepOpen = appearance.panelOpen;
-      appearance = Object.assign({}, DEFAULT_APPEARANCE, { panelOpen: keepOpen });
+      appearance = Object.assign({}, DEFAULT_APPEARANCE);
       saveAppearanceLocal();
       applyAppearance();
       showToast('已恢復預設外觀與尺寸設定');
@@ -3432,6 +3317,7 @@
     function openIpIoModal(initialTab) {
       const modal = document.getElementById('ipIoModal');
       if (!modal) return;
+      setAppearanceMenu(false);
       closeAllFieldHistoryDropdowns();
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -4168,6 +4054,7 @@
           closeIpIoModal();
         }
         closeCloudModal();
+        setAppearanceMenu(false);
       }
     });
 
@@ -5689,6 +5576,9 @@
       // 確保匯出 HTML 時彈窗、歷史下拉選單與 Toast 均處於關閉與乾淨狀態
       closeIpIoModal();
       closeCloudModal();
+      setAppearanceMenu(false);
+      const appearanceMenuEl = document.getElementById('appearanceSection');
+      if (appearanceMenuEl) appearanceMenuEl.removeAttribute('style');
       closeConfirmModal(false);
       closeAllFieldHistoryDropdowns();
       const sheetLink = document.getElementById('cloudSheetLink');
@@ -5994,6 +5884,7 @@
     }
 
     function openCloudModal() {
+      setAppearanceMenu(false);
       closeAllFieldHistoryDropdowns();
       const modal = document.getElementById('cloudModal');
       if (modal.classList.contains('hidden')) {
@@ -6266,6 +6157,7 @@
 
     // 頁面初始化
     try {
+      setAppearanceMenu(false);
       restoreCollapseStates();
       applyAppearance();
       showEditUI(false);
