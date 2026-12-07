@@ -76,6 +76,25 @@
       font-size: var(--cmd-font-size) !important;
     }
 
+    /* 自訂節點列 */
+    .ps-custom-row { grid-column: 1 / -1; }
+    .ps-name-input { flex: 0 0 40%; max-width: 15rem; min-width: 0; }
+    .ps-custom-divider { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.4rem; font-family: ui-monospace, monospace; font-size: 10px; color: #94a3b8; padding-top: 0.25rem; }
+    .ps-custom-divider::after { content: ""; flex: 1; border-top: 1px dashed currentColor; opacity: 0.35; }
+    .ps-custom-row .ps-name-input:focus { border-color: #6366f1; }
+    body.style-notion.theme-light .ps-name-input,
+    body.style-notion.theme-warm .ps-name-input { color: #3730a3 !important; font-weight: 700; }
+    body.style-notion.theme-light .ps-add-row .ps-node-input,
+    body.style-notion.theme-warm .ps-add-row .ps-node-input {
+      background-color: #ffffff !important;
+      border-color: #d4d4ce !important;
+      color: #1f2328 !important;
+      font-weight: 400;
+    }
+    body.style-notion.theme-light #psAddBox,
+    body.style-notion.theme-warm #psAddBox { border-top-color: #e4e4df !important; }
+    body.style-notion.theme-light #ps-add-msg,
+    body.style-notion.theme-warm #ps-add-msg { color: #b45309 !important; }
     #quick-note, #targets-preview {
       font-size: var(--cmd-font-size) !important;
     }
@@ -908,7 +927,7 @@
             <i class="fa-solid fa-arrows-rotate text-sm"></i>
           </div>
           <div class="min-w-0">
-            <h3 class="text-sm sm:text-base font-bold theme-heading text-slate-800 truncate">IP 匯入 / 匯出與批次修改 (PS1 ~ PS18)</h3>
+            <h3 class="text-sm sm:text-base font-bold theme-heading text-slate-800 truncate">IP 匯入 / 匯出與批次修改</h3>
             <p class="text-[11px] theme-muted text-slate-500 truncate">支援 TXT / CSV (Excel) / JSON / Bash TARGETS / 純 IP 清單，方便一次修改多台 IP</p>
           </div>
         </div>
@@ -942,7 +961,7 @@
                 <i class="fa-solid fa-folder-open"></i>
                 <span>選擇檔案匯入 (.txt / .csv / .json)</span>
               </button>
-              <button type="button" onclick="loadCurrentNodesToImportBox()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-700 border border-emerald-500/40 transition flex items-center gap-1.5" title="將目前 PS1~PS18 載入編輯框，直接修改後套用">
+              <button type="button" onclick="loadCurrentNodesToImportBox()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-700 border border-emerald-500/40 transition flex items-center gap-1.5" title="將目前節點表載入編輯框，直接修改後套用">
                 <i class="fa-solid fa-pen-to-square"></i>
                 <span>帶入目前清單 (方便直接修改)</span>
               </button>
@@ -957,6 +976,7 @@
           <div class="relative">
             <textarea id="ipImportTextarea" rows="10" oninput="updateImportPreview()" ondragover="handleIpDragOver(event)" ondragleave="handleIpDragLeave(event)" ondrop="handleIpFileDrop(event)" placeholder="支援多種格式直接貼上、批次編輯，或將 .txt / .csv / .json 檔案拖曳至此：
 • PS=IP 格式：PS5=192.0.2.15 或 #PS1=192.0.2.11 (# 開頭=註解隱藏)
+• 自訂節點名稱：PS6_BF4_BMC_IP=192.0.2.21（英數、底線、減號、點；不存在的名稱會新增為自訂節點）
 • Bash TARGETS=( &quot;PS5=192.0.2.15&quot; ) 區塊
 • Excel / CSV / TSV：PS5,192.0.2.15 或 PS5[Tab]192.0.2.15（自動略過標題列）
 • JSON 備份檔（由本工具匯出）
@@ -973,7 +993,7 @@
               <span class="font-bold theme-heading text-slate-700">匯入套用方式：</span>
               <label class="inline-flex items-center gap-1.5 cursor-pointer select-none theme-label text-slate-700 font-medium">
                 <input type="radio" name="ipImportMode" value="replace" checked onchange="updateImportPreview()" class="accent-indigo-600 cursor-pointer">
-                <span>覆蓋全部 (Replace All)</span>
+                <span>覆蓋全部 (Replace All，含自訂節點)</span>
               </label>
               <label class="inline-flex items-center gap-1.5 cursor-pointer select-none theme-label text-slate-700 font-medium">
                 <input type="radio" name="ipImportMode" value="merge" onchange="updateImportPreview()" class="accent-indigo-600 cursor-pointer">
@@ -1009,7 +1029,7 @@
             <div class="flex flex-wrap items-center gap-4">
               <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs sm:text-sm theme-label text-slate-700 font-medium">
                 <input type="checkbox" id="ipExportIncludeEmpty" checked onchange="updateExportPreview()" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer">
-                <span>包含空白未填的節點 (輸出完整 PS1 ~ PS18)</span>
+                <span>包含空白未填的節點 (輸出完整節點表)</span>
               </label>
               <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs sm:text-sm theme-label text-slate-700 font-medium">
                 <input type="checkbox" id="ipExportIncludeCreds" onchange="updateExportPreview()" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer">
@@ -1072,7 +1092,7 @@
         <div id="ipFooterImport" class="flex items-center gap-2">
           <button type="button" id="ipApplyBtn" onclick="applyImportedIps()" class="accent-bg bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
             <i class="fa-solid fa-check"></i>
-            <span>套用至 PS1 ~ PS18</span>
+            <span>套用至節點表</span>
           </button>
         </div>
 
@@ -1728,7 +1748,7 @@
           <div class="ip-panel-header px-4 py-3 bg-slate-900 text-white border-b border-slate-800 flex items-center justify-between cursor-pointer select-none" onclick="toggleSection('connAccordionBody', 'connAccordionIcon')">
             <div class="flex items-center gap-2">
               <span class="w-2 h-4 bg-emerald-400 rounded-full"></span>
-              <h2 class="text-sm sm:text-base font-bold text-white">IP Target 連線設定 (PS1 ~ PS18)</h2>
+              <h2 class="text-sm sm:text-base font-bold text-white">IP Target 連線設定</h2>
               <span id="activeNodeBadge" class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono font-bold px-2 py-0.5 rounded-full">執行 0 / 已填 0</span>
             </div>
             <div class="ip-chevron-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition">
@@ -1759,7 +1779,7 @@
               <div class="ip-panel-gridheader px-3 py-2 bg-slate-800/90 border-b border-slate-700/80 flex flex-wrap items-center justify-between gap-1.5 cursor-pointer select-none" onclick="toggleSection('psGridBody', 'psGridIcon')">
                 <div class="flex items-center gap-1.5">
                   <i id="psGridIcon" class="fa-solid fa-chevron-up text-xs text-indigo-400 transition-transform duration-200"></i>
-                  <span class="text-xs font-bold text-white">PS1 ~ PS18 節點表</span>
+                  <span class="text-xs font-bold text-white">節點表 (PS1 ~ PS18 + 自訂)</span>
                   <span class="text-[10px] text-slate-400">(勾選=執行，沒勾=<code class="text-amber-300 font-mono">#</code>隱藏)</span>
                 </div>
 
@@ -1776,7 +1796,7 @@
                   <button type="button" onclick="markAllFilled(true)" class="ip-tool-btn px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-semibold transition" title="取消勾選所有已填寫 IP 的節點（全部 # 隱藏）">
                     全隱藏
                   </button>
-                  <button type="button" onclick="clearAllIps()" class="ip-tool-btn px-1.5 py-0.5 rounded bg-slate-700 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-600 text-[10px] font-semibold transition" title="清空 PS1~PS18 所有 IP">
+                  <button type="button" onclick="clearAllIps()" class="ip-tool-btn px-1.5 py-0.5 rounded bg-slate-700 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-600 text-[10px] font-semibold transition" title="清空所有節點的 IP（自訂節點的名稱會保留）">
                     清空
                   </button>
                   <button type="button" onclick="copyTargetsBlock()" class="px-2 py-0.5 rounded accent-bg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-semibold transition flex items-center gap-1" title="複製有效 TARGETS 清單">
@@ -1788,6 +1808,24 @@
               <!-- PS1 ~ PS18 雙欄固定清單本體 (可收起) -->
               <div id="psGridBody" class="p-2.5 space-y-2.5">
                 <div id="ps-grid-container" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+
+                <!-- 新增自訂節點 -->
+                <div id="psAddBox" class="ip-preview-divider pt-2 border-t border-slate-800/90">
+                  <div class="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono mb-1">
+                    <i class="fa-solid fa-plus text-[10px] text-indigo-400"></i>
+                    <span>新增自訂節點</span>
+                    <span class="text-[10px] text-slate-500">(例：PS6_BF4_BMC_IP)</span>
+                  </div>
+                  <div class="ps-add-row flex items-center gap-1.5">
+                    <input type="text" id="ps-add-name" maxlength="40" autocomplete="off" spellcheck="false" placeholder="名稱" onkeydown="onPsAddKey(event)" oninput="clearPsAddMsg()" class="ps-node-input ps-name-input rounded bg-slate-950 border border-slate-700 text-xs font-mono px-2 py-0.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500">
+                    <span class="text-slate-500 font-mono text-[11px]">=</span>
+                    <input type="text" id="ps-add-ip" autocomplete="off" spellcheck="false" placeholder="IP（可稍後再填）" onkeydown="onPsAddKey(event)" oninput="clearPsAddMsg()" class="ps-node-input flex-1 min-w-0 rounded bg-slate-950 border border-slate-700 text-xs font-mono px-2 py-0.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500">
+                    <button type="button" onclick="addCustomNode()" class="px-2 py-0.5 rounded accent-bg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-semibold transition flex items-center gap-1 shrink-0" title="新增到節點表最下方">
+                      <i class="fa-solid fa-plus"></i> 新增
+                    </button>
+                  </div>
+                  <p id="ps-add-msg" role="status" class="hidden mt-1 text-[11px] font-semibold text-amber-400"></p>
+                </div>
 
                 <!-- 底下 TARGETS 即時預覽 (僅顯示未 mark 的項目，可獨立收合) -->
                 <div class="ip-preview-divider pt-2 border-t border-slate-800/90">
@@ -2230,18 +2268,75 @@
       return arr;
     }
 
+    // PS1 ~ PS18 為固定欄位；其餘為使用者自訂節點（例如 PS6_BF4_BMC_IP），一律排在 PS18 之後
+    const NODE_NAME_MAX = 40;
+    const NODE_NAME_CHARS = /[^\p{L}\p{N}_.\-]/u;
+    const CUSTOM_NODE_LIMIT = 100;
+
+    const NODE_ADDR_IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?::\d{1,5})?$/;
+    const NODE_ADDR_IPV6 = /^[0-9a-fA-F]{0,4}(?::[0-9a-fA-F]{0,4}){2,7}$/;
+    const NODE_ADDR_HOST = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?::\d{1,5})?$/;
+
+    // 匯入文字時，自訂節點的值必須像 IP 或網域名稱（或留空），避免把一般文字誤當節點
+    function looksLikeNodeAddress(v) {
+      const t = String(v === undefined || v === null ? '' : v).trim();
+      if (!t) return true;
+      if (t.startsWith(':')) return false;
+      return NODE_ADDR_IPV4.test(t) || NODE_ADDR_IPV6.test(t) || NODE_ADDR_HOST.test(t);
+    }
+
+    function isDefaultNodeId(id) {
+      return /^PS(?:[1-9]|1[0-8])$/i.test(String(id === undefined || id === null ? '' : id).trim());
+    }
+
+    function isCustomNode(node) {
+      return Boolean(node) && !isDefaultNodeId(node.id);
+    }
+
+    function sanitizeNodeName(raw) {
+      return String(raw === undefined || raw === null ? '' : raw).trim().replace(new RegExp(NODE_NAME_CHARS.source, 'gu'), '_').slice(0, NODE_NAME_MAX);
+    }
+
+    // 回傳錯誤訊息；空字串代表可用。ignoreIdx：改名時略過自己
+    function validateNodeName(raw, ignoreIdx) {
+      const name = String(raw === undefined || raw === null ? '' : raw).trim();
+      if (!name) return '請輸入節點名稱';
+      if (name.length > NODE_NAME_MAX) return '名稱最多 ' + NODE_NAME_MAX + ' 個字';
+      if (NODE_NAME_CHARS.test(name)) return '名稱只能用文字、數字、底線 _、減號 -、點 .（不能有空白、等號或引號）';
+      if (isDefaultNodeId(name)) return name.toUpperCase() + ' 是固定節點，請直接在上方填 IP';
+      const dup = psNodes.findIndex((n, i) => i !== ignoreIdx && String(n.id).toLowerCase() === name.toLowerCase());
+      if (dup >= 0) return '已經有名為「' + psNodes[dup].id + '」的節點';
+      return '';
+    }
+
     function normalizePsNodes(rawList) {
       const base = createEmptyPs18();
       if (!Array.isArray(rawList)) return base;
       for (let i = 0; i < 18; i++) {
         const expectedId = 'PS' + (i + 1);
-        const found = rawList.find(x => x && x.id === expectedId) || rawList[i];
+        const byId = rawList.find(x => x && String(x.id || '').trim().toUpperCase() === expectedId);
+        const noIdAtSlot = rawList[i] && !String(rawList[i].id || '').trim() ? rawList[i] : null;
+        const found = byId || noIdAtSlot;
         if (found) {
           const ipVal = String(found.ip || '').trim();
           base[i].ip = ipVal;
           base[i].marked = ipVal ? Boolean(found.marked) : true;
         }
       }
+      const used = new Set(base.map(n => n.id.toLowerCase()));
+      rawList.forEach(x => {
+        if (!x || base.length >= 18 + CUSTOM_NODE_LIMIT) return;
+        const rawId = String(x.id || '').trim();
+        if (!rawId || isDefaultNodeId(rawId)) return;
+        let name = sanitizeNodeName(rawId) || 'node';
+        let unique = name;
+        for (let n = 2; used.has(unique.toLowerCase()); n++) {
+          unique = name.slice(0, NODE_NAME_MAX - String(n).length - 1) + '_' + n;
+        }
+        used.add(unique.toLowerCase());
+        const ipVal = String(x.ip || '').trim();
+        base.push({ id: unique, ip: ipVal, marked: ipVal ? Boolean(x.marked) : true });
+      });
       return base;
     }
 
@@ -3554,7 +3649,7 @@
       ta.value = formatPsNodesAsTxt(true, false);
       updateImportPreview();
       if (!silent) {
-        showToast('已帶入目前 PS1 ~ PS18 清單，可直接編輯後套用');
+        showToast('已帶入目前節點表，可直接編輯後套用');
       }
     }
 
@@ -3668,6 +3763,13 @@
           const parsed = JSON.parse(cleanedText);
           result.format = 'JSON';
           const nodeMap = new Map();
+          const putCustom = (name, ipVal, markedFlag) => {
+            const clean = sanitizeNodeName(name);
+            if (!clean || isDefaultNodeId(clean)) return;
+            const key = 'c:' + clean.toLowerCase();
+            const ip = String(ipVal || '').trim();
+            nodeMap.set(key, { idx: 1000 + nodeMap.size, id: clean, custom: true, ip: ip, marked: ip ? Boolean(markedFlag) : true });
+          };
 
           const pushNodeObj = (item, fallbackIdx) => {
             if (!item) return;
@@ -3680,6 +3782,9 @@
                   const markedVal = ipVal ? Boolean(kv[1]) : true;
                   nodeMap.set(n - 1, { idx: n - 1, id: 'PS' + n, ip: ipVal, marked: markedVal });
                 }
+              } else if (/^#?\s*[^\s=:#,;"']+\s*[:=]\s*\S*$/u.test(item.trim()) && looksLikeNodeAddress(item.trim().replace(/^[^=:]*[:=]\s*/, ''))) {
+                const ckv = item.trim().match(/^(#?)\s*([^\s=:#,;"']+)\s*[:=]\s*(\S*)$/u);
+                if (ckv) putCustom(ckv[2], ckv[3], Boolean(ckv[1]));
               } else if (fallbackIdx < 18) {
                 const isHash = item.trim().startsWith('#');
                 const ipVal = item.trim().replace(/^#+\s*/, '');
@@ -3689,9 +3794,14 @@
             }
             if (typeof item === 'object') {
               let idx = fallbackIdx;
-              const idMatch = String(item.id || item.node || item.name || '').trim().match(/^PS(\d{1,2})$/i);
+              const rawName = String(item.id || item.node || item.name || '').trim();
+              const idMatch = rawName.match(/^PS(\d{1,2})$/i);
               if (idMatch) {
                 idx = parseInt(idMatch[1], 10) - 1;
+              } else if (rawName) {
+                // 有名稱但不是 PS1~PS18：自訂節點（不可套用陣列順序）
+                putCustom(rawName, item.ip, item.marked);
+                return;
               }
               if (idx >= 0 && idx < 18) {
                 const ipVal = String(item.ip || '').trim();
@@ -3744,6 +3854,16 @@
 
       const ipv4Regex = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?::\d{1,5})?$/;
       const ipv6Regex = /^[0-9a-fA-F]{0,4}(?::[0-9a-fA-F]{0,4}){2,7}$/;
+      const customNameRegex = /^[\p{L}\p{N}_.\-]+$/u;
+      const reservedWords = /^(?:node|id|name|ip|host|address|user|pass|password|targets|status)$/i;
+      const putLineCustom = (name, ipVal, markedFlag) => {
+        const clean = String(name || '').trim();
+        if (!clean || clean.length > NODE_NAME_MAX || !customNameRegex.test(clean) || isDefaultNodeId(clean) || reservedWords.test(clean)) return false;
+        const ip = String(ipVal || '').trim();
+        if (!looksLikeNodeAddress(ip)) return false;
+        nodeMap.set('c:' + clean.toLowerCase(), { idx: 1000 + nodeMap.size, id: clean, custom: true, ip: ip, marked: ip ? Boolean(markedFlag) : true });
+        return true;
+      };
 
       lines.forEach(rawLine => {
         const trimmed = rawLine.trim();
@@ -3817,6 +3937,12 @@
           }
         }
 
+        const customKv = unquoted.match(/^([^\s=:#,;"'\\]+)\s*[:=]\s*([^\s"'#]*)$/u);
+        if (customKv && putLineCustom(customKv[1], customKv[2], isCommented)) {
+          hasKvSyntax = true;
+          return;
+        }
+
         if (work.includes(',') || work.includes('\t')) {
           const cols = splitCsvRow(work);
           if (cols.length >= 2) {
@@ -3825,6 +3951,15 @@
             if (col0.startsWith('#')) {
               colCommented = true;
               col0 = col0.replace(/^#+\s*/, '').trim();
+            }
+            const csvAddr = (cols[1] || '').trim();
+            const csvHasStatus = cols.length >= 3 && interpretStatusToken(cols[2], null) !== null;
+            if (!/^PS(\d{1,2})$/i.test(col0) && (ipv4Regex.test(csvAddr) || ipv6Regex.test(csvAddr) || (csvHasStatus && looksLikeNodeAddress(csvAddr)))) {
+              const statusMarkedC = cols.length >= 3 ? interpretStatusToken(cols[2], colCommented) : colCommented;
+              if (putLineCustom(col0, csvAddr, statusMarkedC)) {
+                hasCsvDelimiter = true;
+                return;
+              }
             }
             const psColMatch = col0.match(/^PS(\d{1,2})$/i);
             if (psColMatch) {
@@ -3859,6 +3994,12 @@
             });
             return;
           }
+        }
+
+        const customSpace = unquoted.match(/^([^\s=:#,;"']+)\s+([^\s"'#,;]+)$/u);
+        if (customSpace && !ipv4Regex.test(customSpace[1]) && (ipv4Regex.test(customSpace[2]) || ipv6Regex.test(customSpace[2])) && putLineCustom(customSpace[1], customSpace[2], isCommented)) {
+          hasKvSyntax = true;
+          return;
         }
 
         const bareToken = unquoted.split(/[\s,;]+/)[0];
@@ -3970,8 +4111,18 @@
         if (importMode === 'replace') {
           psNodes = createEmptyPs18();
         }
+        let customCount = psNodes.length - 18;
         parsed.nodes.forEach(n => {
-          if (n.idx >= 0 && n.idx < 18) {
+          if (n.custom) {
+            const found = psNodes.findIndex(x => isCustomNode(x) && String(x.id).toLowerCase() === String(n.id).toLowerCase());
+            if (found >= 0) {
+              psNodes[found].ip = n.ip;
+              psNodes[found].marked = n.ip ? Boolean(n.marked) : true;
+            } else if (customCount < CUSTOM_NODE_LIMIT) {
+              psNodes.push({ id: n.id, ip: n.ip, marked: n.ip ? Boolean(n.marked) : true });
+              customCount++;
+            }
+          } else if (n.idx >= 0 && n.idx < 18) {
             psNodes[n.idx].ip = n.ip;
             psNodes[n.idx].marked = n.ip ? Boolean(n.marked) : true;
           }
@@ -4103,12 +4254,13 @@
       const ipInput = document.getElementById('ps-ip-' + idx);
 
       if (row) {
+        const extra = isCustomNode(node) ? ' ps-custom-row' : '';
         if (!hasIp) {
-          row.className = 'ps-node-row ps-state-empty flex items-center gap-1.5 bg-slate-900/50 border border-slate-800/80 px-2 py-1 rounded-lg opacity-55 transition';
+          row.className = 'ps-node-row ps-state-empty flex items-center gap-1.5 bg-slate-900/50 border border-slate-800/80 px-2 py-1 rounded-lg opacity-55 transition' + extra;
         } else if (commented) {
-          row.className = 'ps-node-row ps-state-marked flex items-center gap-1.5 bg-slate-900/90 border border-amber-500/40 px-2 py-1 rounded-lg transition';
+          row.className = 'ps-node-row ps-state-marked flex items-center gap-1.5 bg-slate-900/90 border border-amber-500/40 px-2 py-1 rounded-lg transition' + extra;
         } else {
-          row.className = 'ps-node-row ps-state-active flex items-center gap-1.5 bg-slate-800 border border-emerald-500/70 px-2 py-1 rounded-lg shadow-xs transition';
+          row.className = 'ps-node-row ps-state-active flex items-center gap-1.5 bg-slate-800 border border-emerald-500/70 px-2 py-1 rounded-lg shadow-xs transition' + extra;
         }
       }
 
@@ -4200,7 +4352,7 @@
     }
 
     function clearAllIps() {
-      askConfirm('確定要清空 PS1 ~ PS18 所有已填寫的 IP 嗎？', () => {
+      askConfirm('確定要清空所有節點已填寫的 IP 嗎？（自訂節點的名稱會保留）', () => {
         psNodes.forEach(n => {
           n.ip = '';
           n.marked = true;
@@ -4223,6 +4375,7 @@
       const container = document.getElementById('ps-grid-container');
       if (!container) return;
       container.innerHTML = '';
+      let hasCustomDivider = false;
 
       psNodes.forEach((node, idx) => {
         const row = document.createElement('div');
@@ -4243,9 +4396,40 @@
         chkLabel.appendChild(chk);
         chkLabel.appendChild(hashBadge);
 
-        const psLabel = document.createElement('span');
-        psLabel.className = 'ps-node-label w-10 text-right font-mono font-bold text-[11px] text-indigo-300 select-none shrink-0';
-        psLabel.textContent = node.id + '=';
+        const custom = isCustomNode(node);
+        let psLabel;
+        if (custom) {
+          if (!hasCustomDivider) {
+            hasCustomDivider = true;
+            const divider = document.createElement('div');
+            divider.className = 'ps-custom-divider';
+            divider.textContent = '自訂節點（名稱與 IP 都能直接修改）';
+            container.appendChild(divider);
+          }
+          // 名稱可直接編輯：改完按 Enter 或點到別處即套用
+          psLabel = document.createElement('input');
+          psLabel.type = 'text';
+          psLabel.id = 'ps-name-' + idx;
+          psLabel.value = node.id;
+          psLabel.maxLength = NODE_NAME_MAX;
+          psLabel.spellcheck = false;
+          psLabel.autocomplete = 'off';
+          psLabel.title = '直接修改節點名稱（Enter 套用）';
+          psLabel.className = 'ps-node-input ps-name-input rounded bg-slate-950 border border-slate-700 text-xs font-mono font-bold px-2 py-0.5 text-indigo-300 focus:outline-none focus:border-indigo-500';
+          psLabel.onkeydown = (e) => {
+            if (e.isComposing) return;
+            if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+            if (e.key === 'Escape') { e.target.value = psNodes[idx] ? psNodes[idx].id : ''; e.target.blur(); }
+          };
+          psLabel.onchange = (e) => renameCustomNode(idx, e.target.value, e.target);
+        } else {
+          psLabel = document.createElement('span');
+          psLabel.className = 'ps-node-label w-10 text-right font-mono font-bold text-[11px] text-indigo-300 select-none shrink-0';
+          psLabel.textContent = node.id + '=';
+        }
+        const eqSign = document.createElement('span');
+        eqSign.className = 'text-slate-500 font-mono text-[11px] shrink-0';
+        eqSign.textContent = '=';
 
         const ipInput = document.createElement('input');
         ipInput.type = 'text';
@@ -4257,12 +4441,19 @@
         const clrBtn = document.createElement('button');
         clrBtn.type = 'button';
         clrBtn.className = 'w-4 h-4 rounded text-slate-500 hover:text-rose-400 hover:bg-slate-700/60 text-[10px] flex items-center justify-center transition shrink-0';
-        clrBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
-        clrBtn.title = '清空 ' + node.id + ' 的 IP';
-        clrBtn.onclick = () => clearSinglePsIp(idx);
+        if (custom) {
+          clrBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+          clrBtn.title = '刪除節點 ' + node.id;
+          clrBtn.onclick = () => deleteCustomNode(idx);
+        } else {
+          clrBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+          clrBtn.title = '清空 ' + node.id + ' 的 IP';
+          clrBtn.onclick = () => clearSinglePsIp(idx);
+        }
 
         row.appendChild(chkLabel);
         row.appendChild(psLabel);
+        if (custom) row.appendChild(eqSign);
         row.appendChild(ipInput);
         row.appendChild(clrBtn);
         container.appendChild(row);
@@ -4271,6 +4462,89 @@
       });
 
       updateStatusAndPreview();
+    }
+
+    function showPsAddMsg(text) {
+      const el = document.getElementById('ps-add-msg');
+      if (!el) return;
+      el.textContent = text || '';
+      el.classList.toggle('hidden', !text);
+    }
+
+    function clearPsAddMsg() {
+      showPsAddMsg('');
+    }
+
+    function onPsAddKey(event) {
+      if (event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault();
+        addCustomNode();
+      }
+    }
+
+    function addCustomNode() {
+      const nameEl = document.getElementById('ps-add-name');
+      const ipEl = document.getElementById('ps-add-ip');
+      const name = nameEl.value.trim();
+      const ip = ipEl.value.trim();
+      let problem = validateNodeName(name, -1);
+      if (!problem && psNodes.length >= 18 + CUSTOM_NODE_LIMIT) problem = '自訂節點最多 ' + CUSTOM_NODE_LIMIT + ' 個';
+      if (problem) {
+        showPsAddMsg(problem);
+        nameEl.focus();
+        return;
+      }
+      psNodes.push({ id: name, ip: ip, marked: ip ? false : true });
+      saveNodesLocal();
+      nameEl.value = '';
+      ipEl.value = '';
+      showPsAddMsg('');
+      renderAll();
+      showToast('已新增節點 ' + name + (ip ? '' : '（尚未填 IP，先隱藏）'));
+      nameEl.focus();
+      const row = document.getElementById('ps-row-' + (psNodes.length - 1));
+      if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+    }
+
+    function renameCustomNode(idx, rawName, inputEl) {
+      const node = psNodes[idx];
+      if (!node || !isCustomNode(node)) return;
+      const name = String(rawName || '').trim();
+      if (name === node.id) {
+        if (inputEl) inputEl.value = node.id;
+        return;
+      }
+      const problem = validateNodeName(name, idx);
+      if (problem) {
+        if (inputEl) inputEl.value = node.id;
+        showToast(problem, 'fa-solid fa-circle-exclamation text-amber-400');
+        return;
+      }
+      const oldName = node.id;
+      node.id = name;
+      saveNodesLocal();
+      if (inputEl) inputEl.value = name;
+      const clr = document.querySelector('#ps-row-' + idx + ' button');
+      if (clr) clr.title = '刪除節點 ' + name;
+      updateStatusAndPreview();
+      renderCommands();
+      showToast('已將節點 ' + oldName + ' 改名為 ' + name);
+    }
+
+    function deleteCustomNode(idx) {
+      const node = psNodes[idx];
+      if (!node || !isCustomNode(node)) return;
+      const doDelete = () => {
+        psNodes.splice(idx, 1);
+        saveNodesLocal();
+        renderAll();
+        showToast('已刪除節點 ' + node.id);
+      };
+      if (node.ip && node.ip.trim()) {
+        askConfirm('確定要刪除節點「' + node.id + '」（' + node.ip.trim() + '）嗎？', doDelete);
+      } else {
+        doDelete();
+      }
     }
 
     function buildMultiIpCommand(rawTemplate, user, pass) {
@@ -5630,7 +5904,7 @@
     // 全新、尚未填任何資料的網頁：可以直接載入雲端
     function isLocalPristine() {
       const pick = list => JSON.stringify(list.map(t => [t.title, t.cmd]));
-      return psNodes.every(n => !n.ip) &&
+      return psNodes.length === 18 && psNodes.every(n => !n.ip) &&
         !document.getElementById('quick-note').value.trim() &&
         pick(templates) === pick(sanitizeSavedCommands(JSON.parse(JSON.stringify(initialDefaults))));
     }
