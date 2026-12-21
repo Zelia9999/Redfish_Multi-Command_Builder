@@ -1633,6 +1633,7 @@
               <h2 class="text-base font-bold theme-heading text-slate-800">Multi-IP Redfish Commands</h2>
               <span id="cmdCountBadge" class="accent-badge bg-indigo-100 text-indigo-700 text-xs font-bold px-2.5 py-0.5 rounded-full border border-indigo-200">23 指令</span>
               <span class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md font-mono">僅輸出啟用中節點 (隱藏 #)</span>
+              <span id="logSaveBadge" class="hidden text-[11px] bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-md font-mono"><i class="fa-solid fa-floppy-disk mr-1"></i>存檔收 log</span>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
@@ -1655,6 +1656,29 @@
                 </button>
               </div>
             </div>
+          </div>
+
+          <!-- 存檔收 log 設定 -->
+          <div id="logSaveBar" class="surface-sub bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5 space-y-2">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <label class="flex items-center gap-2 text-xs font-bold theme-heading text-slate-700 cursor-pointer select-none">
+                <input type="checkbox" id="log-enable" onchange="onLogSaveChange()" class="w-4 h-4 accent-emerald-600">
+                <i class="fa-solid fa-floppy-disk accent-text text-indigo-600"></i>
+                <span>存檔收 log</span>
+              </label>
+              <span class="text-[11px] theme-muted text-slate-500">開啟後，下方每條指令貼到終端機執行時：結果照常顯示在畫面，同時存成檔案</span>
+            </div>
+            <div id="logSaveFields" class="flex flex-wrap items-center gap-2 transition-opacity">
+              <label for="log-pattern" class="text-xs font-semibold theme-label text-slate-600 shrink-0">檔名</label>
+              <input type="text" id="log-pattern" maxlength="120" spellcheck="false" autocomplete="off" placeholder="redfish_{name}_{datetime}.log" oninput="onLogSaveChange()" onchange="syncLogSaveInputs()" class="theme-input flex-1 min-w-[12rem] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono text-slate-800 focus:outline-none">
+              <select id="log-append" onchange="onLogSaveChange()" title="執行時若已有同名檔案" class="theme-input rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-700 focus:outline-none">
+                <option value="append">同名檔案：接在後面</option>
+                <option value="overwrite">同名檔案：覆蓋</option>
+              </select>
+              <button type="button" onclick="resetLogPattern()" class="theme-del-btn bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition" title="恢復預設檔名">預設檔名</button>
+            </div>
+            <p id="log-preview" class="text-[11px] theme-muted text-slate-500 font-mono break-all"></p>
+            <p class="text-[11px] theme-muted text-slate-400 leading-relaxed">檔名可用 <span class="font-mono">{name}</span> 指令名稱、<span class="font-mono">{date}</span> 日期、<span class="font-mono">{time}</span> 時間、<span class="font-mono">{datetime}</span> 日期_時間（貼上執行當下取值）；也可含路徑，例如 <span class="font-mono">~/logs/{name}.log</span>。</p>
           </div>
 
           <div id="cmdListAccordionBody">
@@ -1950,6 +1974,10 @@
 
     const initialDefaults = [
       {
+            "title": "BMC journalctl via ssh",
+            "cmd": "sshpass -p \"${pass}\" ssh -o StrictHostKeyChecking=no ${user}@${ip} \"journalctl\" > \"${NAME}-journal_$(date +%Y%m%d_%H%M%S).log\""
+      },
+      {
             "title": "AuxPowerCycle",
             "cmd": "curl -k -u \"${user}:${pass}\" -X POST \"https://${ip}/redfish/v1/Chassis/BMC_0/Actions/Oem/NvidiaChassis.AuxPowerReset\" -H \"Content-Type: application/json\" -d '{\"ResetType\" : \"AuxPowerCycle\"}' -w \"\\nHTTP Status: %{http_code}\\n\""
       },
@@ -2054,9 +2082,11 @@
       PRESET_CONFIG: 'mrf_ps18_preset_config_v3',
       AUTHOR: 'mrf_ps18_author_v3',
       APPEARANCE: 'mrf_ps18_appearance_v3',
+      LOG_SAVE: 'mrf_ps18_logsave_v3',
       BASIC_HISTORY: 'mrf_ps18_basic_history_v3',
       CMD_FOLD_STATE: 'mrf_ps18_cmd_fold_v3',
-      SAVED_AT: 'mrf_ps18_saved_at_v3'
+      SAVED_AT: 'mrf_ps18_saved_at_v3',
+      ADDED_DEFAULTS: 'mrf_ps18_added_defaults_v3'
     };
 
     // 預設主題色系定義
@@ -2461,7 +2491,7 @@
         if (item && !item.manual && typeof item.cmd === 'string') {
           item.cmd = item.cmd.replace(/-d\s+'+(\{.*?\})'+/g, "-d '$1'");
           item.cmd = item.cmd.replace(/-d\s+'([a-zA-Z0-9_]+":.*?\})'/g, "-d '{\"$1'");
-          if (!item.cmd.includes('%{http_code}') && !item.cmd.includes('for m in $(curl') && !item.cmd.includes('| grep')) {
+          if (/\bcurl\b/.test(item.cmd) && !item.cmd.includes('%{http_code}') && !item.cmd.includes('for m in $(curl') && !item.cmd.includes('| grep')) {
             item.cmd = item.cmd.trim() + STATUS_CODE_FLAG;
           }
         }
@@ -2486,6 +2516,9 @@
       }));
       if (defaultConfig.appearance) {
         localStorage.setItem(STORAGE_KEYS.APPEARANCE, JSON.stringify(defaultConfig.appearance));
+      }
+      if (defaultConfig.logSave) {
+        localStorage.setItem(STORAGE_KEYS.LOG_SAVE, JSON.stringify(defaultConfig.logSave));
       }
       if (defaultConfig.basicHistory) {
         localStorage.setItem(STORAGE_KEYS.BASIC_HISTORY, JSON.stringify(normalizeBasicHistory(defaultConfig.basicHistory)));
@@ -2514,6 +2547,104 @@
 
     function saveAppearanceLocal() {
       localStorage.setItem(STORAGE_KEYS.APPEARANCE, JSON.stringify(appearance));
+    }
+
+    // ------------------------------------------------------------------
+    // 存檔收 log：貼到終端機執行時，結果照常顯示在畫面，同時用 tee 存成檔案
+    // 檔名可用變數 {name} {date} {time} {datetime}；設定存在這個瀏覽器
+    // ------------------------------------------------------------------
+    const LOG_DEFAULT_PATTERN = 'redfish_{name}_{datetime}.log';
+    const LOG_PATTERN_MAX = 120;
+    const LOG_TOKEN_SPLIT = /(\{(?:name|date|time|datetime)\})/;
+    const LOG_BASH_TOKENS = { date: '$(date +%Y%m%d)', time: '$(date +%H%M%S)', datetime: '$(date +%Y%m%d_%H%M%S)' };
+
+    function normalizeLogSave(raw) {
+      const src = raw && typeof raw === 'object' ? raw : {};
+      const pattern = String(src.pattern || '').trim().slice(0, LOG_PATTERN_MAX);
+      return { enabled: Boolean(src.enabled), pattern: pattern || LOG_DEFAULT_PATTERN, append: src.append !== false };
+    }
+
+    let logSave = normalizeLogSave(defaultConfig.logSave);
+    try {
+      const rawLog = localStorage.getItem(STORAGE_KEYS.LOG_SAVE);
+      if (rawLog) logSave = normalizeLogSave(JSON.parse(rawLog));
+    } catch (e) {
+      logSave = normalizeLogSave(defaultConfig.logSave);
+    }
+
+    function saveLogSaveLocal() {
+      localStorage.setItem(STORAGE_KEYS.LOG_SAVE, JSON.stringify(logSave));
+    }
+
+    // 檔名中固定的文字只留安全字元（會放進 bash 的雙引號內，不能讓 $ ` " \ ! 等字元通過）
+    function sanitizeLogLiteral(str) {
+      return String(str).replace(/\s+/g, '_').replace(/[^\p{L}\p{N}_.\-\/~]/gu, '_');
+    }
+
+    function logNameForTitle(title) {
+      const name = sanitizeLogLiteral(title).replace(/\//g, '_').replace(/_+/g, '_').replace(/^[._-]+|[._-]+$/g, '').slice(0, 40).replace(/[._-]+$/g, '');
+      return name || 'cmd';
+    }
+
+    function expandLogPattern(pattern, title, tokenValues) {
+      const pat = String(pattern || '').trim() || LOG_DEFAULT_PATTERN;
+      return pat.split(LOG_TOKEN_SPLIT).map(seg => {
+        const m = seg.match(/^\{(name|date|time|datetime)\}$/);
+        if (!m) return sanitizeLogLiteral(seg);
+        return m[1] === 'name' ? logNameForTitle(title) : tokenValues[m[1]];
+      }).join('');
+    }
+
+    // bash 內容：日期與時間在貼上執行當下才取值
+    function buildLogFileExpr(pattern, title) {
+      return expandLogPattern(pattern, title, LOG_BASH_TOKENS).replace(/^~\//, '${HOME}/');
+    }
+
+    function previewLogName(pattern, title) {
+      const now = new Date();
+      const two = n => String(n).padStart(2, '0');
+      const date = now.getFullYear() + two(now.getMonth() + 1) + two(now.getDate());
+      const time = two(now.getHours()) + two(now.getMinutes()) + two(now.getSeconds());
+      return expandLogPattern(pattern, title, { date: date, time: time, datetime: date + '_' + time });
+    }
+
+    function syncLogSaveInputs() {
+      const en = document.getElementById('log-enable');
+      const pat = document.getElementById('log-pattern');
+      const app = document.getElementById('log-append');
+      if (en) en.checked = logSave.enabled;
+      if (pat) pat.value = logSave.pattern;
+      if (app) app.value = logSave.append ? 'append' : 'overwrite';
+    }
+
+    function updateLogSaveUI() {
+      const sampleTitle = (templates[0] && templates[0].title) || '指令名稱';
+      const preview = document.getElementById('log-preview');
+      if (preview) {
+        preview.textContent = (logSave.enabled ? '實際檔名範例：' : '（尚未啟用）檔名範例：') + previewLogName(logSave.pattern, sampleTitle);
+      }
+      const fields = document.getElementById('logSaveFields');
+      if (fields) fields.style.opacity = logSave.enabled ? '1' : '0.55';
+      const badge = document.getElementById('logSaveBadge');
+      if (badge) badge.classList.toggle('hidden', !logSave.enabled);
+    }
+
+    let logRenderTimer = null;
+    function onLogSaveChange() {
+      logSave = normalizeLogSave({
+        enabled: document.getElementById('log-enable').checked,
+        pattern: document.getElementById('log-pattern').value,
+        append: document.getElementById('log-append').value !== 'overwrite'
+      });
+      saveLogSaveLocal();
+      updateLogSaveUI();
+      clearTimeout(logRenderTimer);
+      logRenderTimer = setTimeout(renderCommands, 200);
+    }
+
+    function resetLogPattern() {
+      document.getElementById('log-pattern').value = LOG_DEFAULT_PATTERN;
+      onLogSaveChange();
     }
 
     // 載入基本設定前 5 筆暫存紀錄
@@ -4434,7 +4565,7 @@
       }
     }
 
-    function buildMultiIpCommand(rawTemplate, user, pass) {
+    function buildMultiIpCommand(rawTemplate, user, pass, title) {
       const activeLines = buildActiveTargetLines();
       const targetBlock = activeLines.length > 0
         ? 'TARGETS=(\n' + activeLines.join('\n') + '\n)'
@@ -4461,7 +4592,16 @@
         .map(line => '  ' + line)
         .join('\n');
 
-      return header + '\n' + indentedInner + '\ndone';
+      const body = header + '\n' + indentedInner + '\ndone';
+      if (!logSave.enabled) return body;
+
+      // 存檔收 log：整段包進 { } 後接 tee，畫面照常顯示，同時寫入檔案
+      const logExpr = buildLogFileExpr(logSave.pattern, title);
+      const wrapped = ['LOG="' + logExpr + '"'];
+      if (logExpr.indexOf('/') >= 0) wrapped.push('mkdir -p "$(dirname "$LOG")"');
+      wrapped.push('{', body, '} 2>&1 | tee ' + (logSave.append ? '-a ' : '') + '"$LOG"');
+      wrapped.push('echo ">>> Log saved: $(readlink -f "$LOG" 2>/dev/null || echo "$LOG")"');
+      return wrapped.join('\n');
     }
 
     function saveNoteLocal() {
@@ -4878,7 +5018,7 @@
       container.innerHTML = '';
 
       templates.forEach((item, idx) => {
-        const parsedCmd = buildMultiIpCommand(item.cmd, user, pass);
+        const parsedCmd = buildMultiIpCommand(item.cmd, user, pass, item.title);
         const isFolded = isCardFolded(idx);
 
         const card = document.createElement('div');
@@ -5610,6 +5750,7 @@
         note: document.getElementById('quick-note').value,
         authorText: newAuthorText,
         appearance: appearance,
+        logSave: logSave,
         cmdFoldState: {
           mode: cmdFoldMode,
           collapsedMap: collapsedCmdMap
@@ -5718,7 +5859,7 @@
     function copyCmd(idx) {
       const user = document.getElementById('cfg-user').value.trim();
       const pass = document.getElementById('cfg-pass').value.trim();
-      const fullCmd = buildMultiIpCommand(templates[idx].cmd, user, pass);
+      const fullCmd = buildMultiIpCommand(templates[idx].cmd, user, pass, templates[idx].title);
 
       copyTextToClipboard(fullCmd, () => {
         showToast('已複製 Multi-IP 指令：' + templates[idx].title);
@@ -6105,6 +6246,13 @@
             saveAppearanceLocal();
             applyAppearance();
           }
+          if (data.logSave) {
+            logSave = normalizeLogSave(data.logSave);
+            saveLogSaveLocal();
+            syncLogSaveInputs();
+            updateLogSaveUI();
+            renderCommands();
+          }
           showCloudMsg('已匯入' + (cloudConnected() ? '，按「立即同步」即可上傳' : '，接著填網址與密鑰連線'));
           updateCloudUI();
         });
@@ -6113,7 +6261,7 @@
 
     function downloadJsonBackup() {
       downloadText('redfish_backup_PRIVATE_' + getDateStampYYYYMMDD() + '.json',
-        JSON.stringify(collectCloudData(true), null, 2), 'application/json;charset=utf-8');
+        JSON.stringify(Object.assign(collectCloudData(true), { logSave: logSave }), null, 2), 'application/json;charset=utf-8');
     }
 
     function exportHtmlBackup() {
@@ -6155,10 +6303,38 @@
       });
     }
 
+    // ------------------------------------------------------------------
+    // 後來才加進內建清單的指令：舊清單只補一次（記在這個瀏覽器；刪掉後不會再補回）
+    // ------------------------------------------------------------------
+    const BUILTIN_ADDITIONS = [
+      { id: 'ssh_journalctl', title: "BMC journalctl via ssh", cmd: "sshpass -p \"${pass}\" ssh -o StrictHostKeyChecking=no ${user}@${ip} \"journalctl\" > \"${NAME}-journal_$(date +%Y%m%d_%H%M%S).log\"" }
+    ];
+
+    function applyBuiltinAdditions() {
+      let seen = [];
+      try {
+        seen = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADDED_DEFAULTS) || '[]');
+        if (!Array.isArray(seen)) seen = [];
+      } catch (e) { seen = []; }
+      const added = [];
+      BUILTIN_ADDITIONS.forEach(a => {
+        if (seen.indexOf(a.id) >= 0) return;
+        seen.push(a.id);
+        if (templates.some(t => t.title === a.title || t.cmd === a.cmd)) return;
+        insertTemplateAt(0, { title: a.title, cmd: a.cmd });
+        added.push(a.title);
+      });
+      try { localStorage.setItem(STORAGE_KEYS.ADDED_DEFAULTS, JSON.stringify(seen)); } catch (e) { /* ignore */ }
+      return added;
+    }
+
     // 頁面初始化
     try {
       setAppearanceMenu(false);
+      syncLogSaveInputs();
+      updateLogSaveUI();
       restoreCollapseStates();
+      const addedBuiltin = applyBuiltinAdditions();
       applyAppearance();
       showEditUI(false);
       togglePayloadInput();
@@ -6169,6 +6345,7 @@
       saveCmdFoldStateLocal();
       renderBasicHistoryUI();
       renderAll();
+      if (addedBuiltin.length) showToast('已新增內建指令：' + addedBuiltin.join('、'));
       initCloud();
     } catch (initErr) {
       console.error('Initialization error:', initErr);
