@@ -54,6 +54,13 @@
     /* 反向帶回微調：正在編輯的指令列 */
     .cmd-card.is-editing { border-color: var(--accent-color) !important; box-shadow: 0 0 0 2px var(--accent-color) !important; }
     #editorSection, .cmd-card { scroll-margin-top: 84px; }
+
+    /* 排序把手：只有它能拖曳；點一下後可用鍵盤移動 */
+    .cmd-drag-handle { cursor: grab; border-radius: 0.5rem; outline: none; user-select: none; -webkit-user-select: none; }
+    .cmd-drag-handle:active { cursor: grabbing; }
+    .cmd-drag-handle:focus { background-color: var(--accent-soft); color: var(--accent-color) !important; }
+    .cmd-drag-handle:focus-visible { box-shadow: 0 0 0 2px var(--accent-color); }
+    .cmd-card.kb-move { border-color: var(--accent-color) !important; outline: 2px solid var(--accent-color); outline-offset: 1px; }
     #edit-panel { border-color: var(--accent-color); background-color: var(--accent-soft); }
     #edit-raw { font-size: var(--cmd-font-size) !important; }
 
@@ -1637,8 +1644,8 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs theme-muted text-slate-400 hidden xl:inline">
-                <i class="fa-solid fa-grip-vertical mr-1"></i>可拖曳排序
+              <span class="text-xs theme-muted text-slate-400 hidden xl:inline" title="拖曳每列最前面的把手；或點一下把手後，用 ↑ ↓ 移動一格、PageUp / PageDown 移動 5 格、Home / End 移到最前 / 最後">
+                <i class="fa-solid fa-grip-vertical mr-1"></i>拖曳把手或按 ↑↓ 排序
               </span>
               <!-- 每一列指令收合控制組：全部展開 / 前10展開 / 全部收合 -->
               <div class="cmd-fold-group inline-flex items-center p-0.5 rounded-xl border gap-0.5 select-none" role="group" aria-label="指令列收合模式">
@@ -5004,6 +5011,55 @@
       updateCmdFoldButtonsUI();
     }
 
+    const CMD_PAGE_STEP = 5;
+
+    // 把 from 位置的指令移到 to 位置（拖曳放開、鍵盤移動共用；收合狀態跟著移動）
+    function moveTemplateTo(from, to) {
+      if (from === to || from < 0 || to < 0 || from >= templates.length || to >= templates.length) return false;
+      const prevFoldArr = templates.map((_, i) => isCardFolded(i));
+      const movedItem = templates.splice(from, 1)[0];
+      templates.splice(to, 0, movedItem);
+      if (cmdFoldMode === 'custom') {
+        const movedFold = prevFoldArr.splice(from, 1)[0];
+        prevFoldArr.splice(to, 0, movedFold);
+        const nextMap = {};
+        prevFoldArr.forEach((v, i) => { nextMap[i] = v; });
+        collapsedCmdMap = nextMap;
+        syncFoldModeFromMap();
+      }
+      saveCmdFoldStateLocal();
+      saveTemplates();
+      renderCommands();
+      return true;
+    }
+
+    // 鍵盤：焦點在排序把手上時，↑↓ 移一格、PageUp/PageDown 移 5 格、Home/End 移到最前/最後
+    function onCmdHandleKey(e, idx) {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const last = templates.length - 1;
+      let to;
+      switch (e.key) {
+        case 'ArrowUp': to = idx - 1; break;
+        case 'ArrowDown': to = idx + 1; break;
+        case 'PageUp': to = idx - CMD_PAGE_STEP; break;
+        case 'PageDown': to = idx + CMD_PAGE_STEP; break;
+        case 'Home': to = 0; break;
+        case 'End': to = last; break;
+        default: return;
+      }
+      e.preventDefault();   // 不要讓整頁跟著捲動
+      to = Math.max(0, Math.min(last, to));
+      if (to === idx) return;
+      if (moveTemplateTo(idx, to)) {
+        const card = document.getElementById('cmd-card-' + to);
+        const handle = card && card.querySelector('.cmd-drag-handle');
+        if (handle) {
+          handle.focus({ preventScroll: true });
+          card.scrollIntoView({ block: 'nearest' });
+        }
+      }
+    }
+
     function renderCommands() {
       const user = document.getElementById('cfg-user').value.trim();
       const pass = document.getElementById('cfg-pass').value.trim();
@@ -5022,33 +5078,9 @@
         const isFolded = isCardFolded(idx);
 
         const card = document.createElement('div');
-        card.className = 'cmd-card bg-slate-50/70 hover:bg-slate-50 border border-slate-200/90 rounded-xl p-4 shadow-xs cursor-grab active:cursor-grabbing';
-        card.draggable = true;
+        card.className = 'cmd-card bg-slate-50/70 hover:bg-slate-50 border border-slate-200/90 rounded-xl p-4 shadow-xs';
         card.id = 'cmd-card-' + idx;
         if (editState && editState.item === item) card.classList.add('is-editing');
-
-        card.addEventListener('mousedown', (e) => {
-          if (e.target.closest('pre') || e.target.closest('button')) {
-            card.draggable = false;
-          } else {
-            card.draggable = true;
-          }
-        });
-        card.addEventListener('mouseup', () => {
-          card.draggable = true;
-        });
-
-        card.addEventListener('dragstart', (e) => {
-          draggedIdx = idx;
-          e.dataTransfer.effectAllowed = 'move';
-          setTimeout(() => card.classList.add('dragging'), 0);
-        });
-
-        card.addEventListener('dragend', () => {
-          card.classList.remove('dragging');
-          document.querySelectorAll('.cmd-card').forEach(c => c.classList.remove('drag-over'));
-          draggedIdx = null;
-        });
 
         card.addEventListener('dragover', (e) => {
           e.preventDefault();
@@ -5066,32 +5098,20 @@
           e.preventDefault();
           card.classList.remove('drag-over');
           if (draggedIdx !== null && draggedIdx !== idx) {
-            const prevFoldArr = templates.map((_, i) => isCardFolded(i));
-            const movedItem = templates.splice(draggedIdx, 1)[0];
-            templates.splice(idx, 0, movedItem);
-            if (cmdFoldMode === 'custom') {
-              const movedFold = prevFoldArr.splice(draggedIdx, 1)[0];
-              prevFoldArr.splice(idx, 0, movedFold);
-              const nextMap = {};
-              prevFoldArr.forEach((v, i) => { nextMap[i] = v; });
-              collapsedCmdMap = nextMap;
-              syncFoldModeFromMap();
-            }
-            saveCmdFoldStateLocal();
-            saveTemplates();
-            renderCommands();
-            showToast('指令排序已更新');
+            const from = draggedIdx;
+            draggedIdx = null;
+            if (moveTemplateTo(from, idx)) showToast('指令排序已更新');
           }
         });
 
         card.innerHTML =
           '<div class="flex items-center justify-between gap-2">' +
-            '<div class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer select-none" onclick="toggleSingleCmdCard(' + idx + ')" title="點擊可收合/展開此指令內容；按住把手可上下拖曳排序">' +
-              '<span class="text-slate-400 hover:text-slate-600 cursor-grab px-1" onclick="event.stopPropagation()">' +
+            '<div class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer select-none" onclick="toggleSingleCmdCard(' + idx + ')" title="點擊可收合/展開此指令內容">' +
+              '<span class="cmd-drag-handle text-slate-400 hover:text-slate-600 px-2 py-1.5 -ml-1 shrink-0" draggable="true" tabindex="0" role="button" aria-label="排序把手：第 ' + (idx + 1) + ' 個，共 ' + templates.length + ' 個。可用上下鍵、PageUp、PageDown 移動" title="按住拖曳排序；點一下後用 ↑ ↓ 移動一格、PageUp / PageDown 移動 ' + CMD_PAGE_STEP + ' 格、Home / End 移到最前 / 最後" onclick="event.stopPropagation()">' +
                 '<i class="fa-solid fa-grip-vertical"></i>' +
               '</span>' +
               detectMethodBadge(item.cmd) +
-              '<h3 class="text-sm sm:text-base font-bold theme-heading text-slate-800 truncate">' + escapeHtml(item.title) + '</h3>' +
+              '<h3 class="cmd-title-text text-sm sm:text-base font-bold theme-heading text-slate-800 truncate select-text cursor-text" onclick="event.stopPropagation()">' + escapeHtml(item.title) + '</h3>' +
             '</div>' +
             '<div class="flex items-center gap-1.5 shrink-0">' +
               '<button type="button" onclick="toggleSingleCmdCard(' + idx + ')" class="theme-del-btn bg-white hover:bg-slate-100 text-slate-500 border border-slate-200 px-2 py-1.5 rounded-lg text-xs transition flex items-center justify-center" title="收合/展開此指令程式碼">' +
@@ -5118,6 +5138,22 @@
             '</div>' +
             '<pre class="cmd-pre-block bg-slate-900 text-sky-300 p-3 rounded-xl font-mono leading-relaxed overflow-x-auto whitespace-pre cursor-text border border-slate-800">' + escapeHtml(parsedCmd) + '</pre>' +
           '</div>';
+        const handle = card.querySelector('.cmd-drag-handle');
+        handle.addEventListener('dragstart', (e) => {
+          draggedIdx = idx;
+          e.dataTransfer.effectAllowed = 'move';
+          try { e.dataTransfer.setData('text/plain', ''); } catch (err) { /* Firefox 需要有資料才會開始拖曳 */ }
+          try { e.dataTransfer.setDragImage(card, 28, 24); } catch (err) { /* ignore */ }
+          setTimeout(() => card.classList.add('dragging'), 0);
+        });
+        handle.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          document.querySelectorAll('.cmd-card').forEach(c => c.classList.remove('drag-over'));
+          draggedIdx = null;
+        });
+        handle.addEventListener('keydown', (e) => onCmdHandleKey(e, idx));
+        handle.addEventListener('focus', () => card.classList.add('kb-move'));
+        handle.addEventListener('blur', () => card.classList.remove('kb-move'));
         container.appendChild(card);
       });
 
